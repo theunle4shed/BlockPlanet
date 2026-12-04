@@ -920,3 +920,7 @@ Each power-up's use was recorded beside the original's and stepped through (`doc
 
 - **Ray Gun:** the owner: a flat texture comes out of its end as it fires. In its draw after the gun, the game adds a see-through strip (the jagged bolt, about 120 vertices) and squares (the swirl at the muzzle, the burst where it hits), each through its own matrix (found from a dump of the draw). Each group of loads between matrices is now replaced in place (in `replace()`, `src/graphics/powerup_models.cpp`): the strip by a flickering 3D bolt (a white jagged core and a thinner blue strand, a new zigzag every 70 ms, laid from one end of the strip to the other), each square by a fine ring. Checked in a recording: the bolt shows from the muzzle towards the target and changes shape frame to frame.
 - **Bomb:** the owner: its flight still stepped. Its heading was worked out every 50 ms and jumped to it; now the shown heading eases towards it every frame (most of the way in about 0.12 s), so it turns smoothly at any frame rate.
+
+## 2026-12-04: Roadmap: more coins, choosing your robot
+
+- Roadmap: more of BlockPlanet's own coins (the original's select-screen coins are the ones drifting over its menus); choosing your robot in single player, after measuring what its speed and power change (BlockPlanet always uses Wheels).
