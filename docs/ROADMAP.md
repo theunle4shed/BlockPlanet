@@ -437,6 +437,8 @@ Each needs its text found (much of it is pictures in the main archive; the asset
 
 **Choosing your robot in single player (the owner, 2026-12-04).** Each robot has speed (moving round the sphere) and power (moving while pushing a block): Rocket fastest and weakest, Gear fast and weak, Wheels and Turbine even, Gyro and Jak slow and strong, Stomp slowest and strongest (docs/research/blockplanet-assets.md). The original lets you pick one in single player too; BlockPlanet's direct start always uses Wheels (`default_character = 4` in `src/graphics/direct_start_hooks.cpp`). To do: measure how much the stats change play (time a robot across the sphere and pushing a block, each of the seven), then offer the choice in the menus, perhaps saved with the profile.
 
+**Choosing the pieces (the owner, 2026-12-04, from a picture of the original's Battle setup).** The original's VS Battle setup (and Practice) lets you pick which of the six piece shapes drop, beside layers and rounds (start, default, pieces; recorded in docs/research/modes-matrix.md, not yet wired into BlockPlanet's menus). To do: keep it for VS and Practice in BlockPlanet's own setup screens; consider offering it in Casual too.
+
 **Records without name entry (decided 2026-11-07).** Profiles already have a name, so record screens use the profile's name instead of asking for one (the original's name entry stays only for its cheat codes, if kept at all).
 
 **Friends' scores online (idea, 2026-11-07).** When online play arrives, friends added by friend code sync their records, and the records boards show them: a switch between this PC's profiles and all friends, and a way to remove friends from earlier games.

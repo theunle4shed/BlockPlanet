@@ -923,4 +923,4 @@ Each power-up's use was recorded beside the original's and stepped through (`doc
 
 ## 2026-12-04: Roadmap: more coins, choosing your robot
 
-- Roadmap: more of BlockPlanet's own coins (the original's select-screen coins are the ones drifting over its menus); choosing your robot in single player, after measuring what its speed and power change (BlockPlanet always uses Wheels).
+- Roadmap: more of BlockPlanet's own coins (the original's select-screen coins are the ones drifting over its menus); choosing your robot in single player, after measuring what its speed and power change (BlockPlanet always uses Wheels). Choosing which pieces drop (the original's VS and Practice setup) for BlockPlanet's own setup screens.
