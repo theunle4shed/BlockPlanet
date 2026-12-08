@@ -924,3 +924,7 @@ Each power-up's use was recorded beside the original's and stepped through (`doc
 ## 2026-12-04: Roadmap: more coins, choosing your robot
 
 - Roadmap: more of BlockPlanet's own coins (the original's select-screen coins are the ones drifting over its menus); choosing your robot in single player, after measuring what its speed and power change (BlockPlanet always uses Wheels). Choosing which pieces drop (the original's VS and Practice setup) for BlockPlanet's own setup screens.
+
+## 2026-12-08: Research switch: the play background's matrices each draw
+
+- `BLOCKPLANET_BG_MTX_LOG=N` (`src/graphics/pause_draw_hooks.cpp`) logs, for the play background's first N draws, one JSON line ("bg_mtx"): the scene's frame counter, every G_MTX the draw writes (parameter byte and 16 numbers, fixed point decoded), every G_MOVEMEM light (colours and direction), and the scene player's "finished" result, for the demo disc's music player (the owner's request).

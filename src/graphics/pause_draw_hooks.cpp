@@ -214,6 +214,65 @@ void log_background_dl(const std::uint8_t* rdram, std::uint32_t from, std::uint3
     walk(walk, from, to, 0);
     std::fflush(stdout);
 }
+
+// Research: BLOCKPLANET_BG_MTX_LOG=N logs, for the first N draws of the play
+// background, the scene's frame and each G_MTX the draw writes (its parameter
+// byte and its 16 numbers, fixed point decoded) and each G_MOVEMEM light
+// (colours and direction), one JSON line per draw ("bg_mtx"), for the demo
+// disc's music player (the owner, 2026-12-08).
+void log_background_matrices(const std::uint8_t* rdram, std::uint32_t from, std::uint32_t to, int draw, std::uint32_t scene,
+                             std::int32_t step, std::int32_t finished) {
+    std::string out;
+    char buf[160];
+    std::snprintf(buf, sizeof buf, "{\"event\":\"bg_mtx\",\"draw\":%d,\"scene\":\"0x%08X\",\"step\":%d,\"finished\":%d", draw, scene, step,
+                  finished);
+    out += buf;
+    // The scene's frame counter (+0x24), as an integer and as a float.
+    const std::uint32_t fw = guest32(rdram, scene + 0x24u);
+    float ff;
+    std::memcpy(&ff, &fw, 4);
+    std::snprintf(buf, sizeof buf, ",\"scene_frame_word\":\"0x%08X\",\"scene_frame_f\":%.4f,\"mtx\":[", fw, ff);
+    out += buf;
+    std::string lights = ",\"lights\":[";
+    bool first_m = true, first_l = true;
+    int lines = 0;
+    const auto walk = [&](auto&& self, std::uint32_t start, std::uint32_t end, int depth) -> void {
+        for (std::uint32_t a = start; a < end && lines < 20000; a += 8u, ++lines) {
+            const std::uint32_t w0 = guest32(rdram, a), w1 = guest32(rdram, a + 4u), op = w0 >> 24;
+            const std::uint32_t at = resolve(w1);
+            if (op == 0x01u && at) {
+                std::snprintf(buf, sizeof buf, "%s{\"p\":\"%02X\",\"m\":[", first_m ? "" : ",", (w0 >> 16) & 0xFFu);
+                out += buf;
+                first_m = false;
+                for (int k = 0; k < 16; ++k) {
+                    const std::uint32_t hi = guest32(rdram, at + 4u * std::uint32_t(k / 2)), lo = guest32(rdram, at + 32u + 4u * std::uint32_t(k / 2));
+                    const std::int32_t whole = std::int16_t((k & 1) ? (hi & 0xFFFFu) : (hi >> 16));
+                    const std::uint32_t frac = (k & 1) ? (lo & 0xFFFFu) : (lo >> 16);
+                    const double v = double((whole * 65536) + std::int32_t(frac)) / 65536.0;
+                    std::snprintf(buf, sizeof buf, "%s%.6f", k ? "," : "", v);
+                    out += buf;
+                }
+                out += "]}";
+            } else if (op == 0x03u && at) {
+                const std::uint32_t c0 = guest32(rdram, at), c1 = guest32(rdram, at + 4u), d = guest32(rdram, at + 8u);
+                std::snprintf(buf, sizeof buf, "%s{\"index\":\"%02X\",\"col\":\"%06X\",\"colc\":\"%06X\",\"dir\":[%d,%d,%d]}",
+                              first_l ? "" : ",", (w0 >> 16) & 0xFFu, c0 >> 8, c1 >> 8, int(std::int8_t(d >> 24)), int(std::int8_t(d >> 16)),
+                              int(std::int8_t(d >> 8)));
+                lights += buf;
+                first_l = false;
+            }
+            if (op == 0x06u && at && depth < 4) {
+                self(self, at, at + 8u * 2000u, depth + 1);
+                if (((w0 >> 16) & 0xFFu) == 1u) return;
+            }
+            if (op == 0xB8u && depth > 0) return;
+        }
+    };
+    walk(walk, from, to, 0);
+    out += "]" + lights + "]}\n";
+    std::fputs(out.c_str(), stdout);
+    std::fflush(stdout);
+}
 } // namespace
 
 extern "C" bool blockplanet_draw_filter(std::uint8_t* rdram, recomp_context* ctx, std::uint32_t helper) {
@@ -276,6 +335,28 @@ extern "C" bool blockplanet_draw_filter(std::uint8_t* rdram, recomp_context* ctx
             *ctx = saved;
             ctx->r2 = result;
             log_background_dl(rdram, from, guest32(rdram, 0x800F22B4u), draws);
+            return true;
+        }
+    }
+    static const int bg_mtx_draws = [] {
+        const char* v = std::getenv("BLOCKPLANET_BG_MTX_LOG");
+        return v == nullptr ? 0 : std::max(1, std::atoi(v));
+    }();
+    if (bg_mtx_draws > 0 && !bg_dl_inside && helper == 0x8002D93Cu && bg_in_play) {
+        static int draws = 0;
+        if (draws < bg_mtx_draws) {
+            ++draws;
+            const std::uint32_t from = guest32(rdram, 0x800F22B4u);
+            const recomp_context saved = *ctx;
+            ctx->r29 = static_cast<gpr>(static_cast<std::int32_t>(saved.r29) - 0x80);
+            bg_dl_inside = true;
+            func_8002D93C(rdram, ctx);
+            bg_dl_inside = false;
+            const auto result = ctx->r2;
+            *ctx = saved;
+            ctx->r2 = result;
+            log_background_matrices(rdram, from, guest32(rdram, 0x800F22B4u), draws, static_cast<std::uint32_t>(saved.r4),
+                                    static_cast<std::int32_t>(saved.r5), static_cast<std::int32_t>(result));
             return true;
         }
     }
