@@ -270,6 +270,11 @@ void log_background_matrices(const std::uint8_t* rdram, std::uint32_t from, std:
         }
     };
     walk(walk, from, to, 0);
+    if (draw == 1) {  // Rescue's background per chapter (0x800E94C4), once, as its own line
+        std::fprintf(stdout, "{\"event\":\"bg_by_chapter\",\"values\":[");
+        for (int k = 0; k < 12; ++k) std::fprintf(stdout, "%s%d", k ? "," : "", int(guest16(rdram, 0x800E94C4u + 2u * std::uint32_t(k))));
+        std::fprintf(stdout, "]}\n");
+    }
     out += "]" + lights + "]}\n";
     std::fputs(out.c_str(), stdout);
     std::fflush(stdout);
