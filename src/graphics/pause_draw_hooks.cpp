@@ -224,8 +224,9 @@ void log_background_matrices(const std::uint8_t* rdram, std::uint32_t from, std:
                              std::int32_t step, std::int32_t finished) {
     std::string out;
     char buf[160];
-    std::snprintf(buf, sizeof buf, "{\"event\":\"bg_mtx\",\"draw\":%d,\"scene\":\"0x%08X\",\"step\":%d,\"finished\":%d", draw, scene, step,
-                  finished);
+    // The background's index (1 to 25, 0x8013D264) and the one loaded (0x800E23BC, index - 1).
+    std::snprintf(buf, sizeof buf, "{\"event\":\"bg_mtx\",\"draw\":%d,\"background\":%d,\"loaded\":%d,\"scene\":\"0x%08X\",\"step\":%d,\"finished\":%d",
+                  draw, int(guest16(rdram, 0x8013D264u)), int(guest16(rdram, 0x800E23BCu)) + 1, scene, step, finished);
     out += buf;
     // The scene's frame counter (+0x24), as an integer and as a float.
     const std::uint32_t fw = guest32(rdram, scene + 0x24u);
@@ -349,14 +350,20 @@ extern "C" bool blockplanet_draw_filter(std::uint8_t* rdram, recomp_context* ctx
             const std::uint32_t from = guest32(rdram, 0x800F22B4u);
             const recomp_context saved = *ctx;
             ctx->r29 = static_cast<gpr>(static_cast<std::int32_t>(saved.r29) - 0x80);
+            // BLOCKPLANET_BG_MTX_STEP1=1: one frame of the animation per draw,
+            // so every frame of a loop is logged (the background plays slower).
+            static const bool step1 = std::getenv("BLOCKPLANET_BG_MTX_STEP1") != nullptr;
+            if (step1) ctx->r5 = 1;
             bg_dl_inside = true;
             func_8002D93C(rdram, ctx);
             bg_dl_inside = false;
             const auto result = ctx->r2;
+            const std::int32_t used_step = static_cast<std::int32_t>(ctx->r5);
             *ctx = saved;
             ctx->r2 = result;
+            (void)used_step;
             log_background_matrices(rdram, from, guest32(rdram, 0x800F22B4u), draws, static_cast<std::uint32_t>(saved.r4),
-                                    static_cast<std::int32_t>(saved.r5), static_cast<std::int32_t>(result));
+                                    step1 ? 1 : static_cast<std::int32_t>(saved.r5), static_cast<std::int32_t>(result));
             return true;
         }
     }
