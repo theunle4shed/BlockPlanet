@@ -235,6 +235,7 @@ void log_background_matrices(const std::uint8_t* rdram, std::uint32_t from, std:
     std::snprintf(buf, sizeof buf, ",\"scene_frame_word\":\"0x%08X\",\"scene_frame_f\":%.4f,\"mtx\":[", fw, ff);
     out += buf;
     std::string lights = ",\"lights\":[";
+    std::string state;
     bool first_m = true, first_l = true;
     int lines = 0;
     const auto walk = [&](auto&& self, std::uint32_t start, std::uint32_t end, int depth) -> void {
@@ -262,6 +263,13 @@ void log_background_matrices(const std::uint8_t* rdram, std::uint32_t from, std:
                 lights += buf;
                 first_l = false;
             }
+            // Texture and render state (the owner, 2026-12-09): each command's words,
+            // as "state" (kept when it changes from the last draw's).
+            if (op == 0xFDu || op == 0xF5u || op == 0xF2u || op == 0xF0u || op == 0xF3u || op == 0xF4u || op == 0xFCu ||
+                op == 0xB7u || op == 0xB6u || op == 0xBAu || op == 0xB9u || op == 0xBBu || op == 0xFAu || op == 0xFBu || op == 0xE7u) {
+                std::snprintf(buf, sizeof buf, "%s\"%08X %08X\"", state.empty() ? "" : ",", w0, w1);
+                state += buf;
+            }
             if (op == 0x06u && at && depth < 4) {
                 self(self, at, at + 8u * 2000u, depth + 1);
                 if (((w0 >> 16) & 0xFFu) == 1u) return;
@@ -270,12 +278,17 @@ void log_background_matrices(const std::uint8_t* rdram, std::uint32_t from, std:
         }
     };
     walk(walk, from, to, 0);
+    std::string extra;
+    {
+        static std::string last_state;
+        if (state != last_state) extra = ",\"state\":[" + state + "]", last_state = state;
+    }
     if (draw == 1) {  // Rescue's background per chapter (0x800E94C4), once, as its own line
         std::fprintf(stdout, "{\"event\":\"bg_by_chapter\",\"values\":[");
         for (int k = 0; k < 12; ++k) std::fprintf(stdout, "%s%d", k ? "," : "", int(guest16(rdram, 0x800E94C4u + 2u * std::uint32_t(k))));
         std::fprintf(stdout, "]}\n");
     }
-    out += "]" + lights + "]}\n";
+    out += "]" + lights + "]" + extra + "}\n";
     std::fputs(out.c_str(), stdout);
     std::fflush(stdout);
 }
